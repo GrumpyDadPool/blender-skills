@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.1.1] - 2026-12-16
+
+### Runner and installers
+
+- The runner picks the newest Blender patch release, reads the version from the Blender folder name, finds two more Windows install locations and rejects an empty `--blend` or `--expr` (#51).
+- `install.sh` and `install.ps1` accept the same agent and skill lists as the npm CLI, including `--agent auto`. An explicit `--scope` now wins over `--project` (#49).
+
+### Tools
+
+- `export_asset` refuses `--set` values that turn off selection-only export. They wrote the whole scene while reporting only the chosen objects (#55).
+- `bake_action`, `loop_check` and `retarget` name the missing object in their error (#54).
+
+### Guidance
+
+- Rendering covers what to do without a usable GPU: estimate from one frame and get approval before an off-machine render (#56).
+
+Thanks to sandikodev for #49, #51, #52, #54 and #55, and to jasmylab-admin for #56.
+
+## [2.1.0] - 2026-12-15
+
+### Agent workflows
+
+- Combined four related workflows into 28 skills. Core includes project recipes, PBR materials includes surface detail, weather includes sky lighting, and export includes delivery checks. All 45 headless tool names still work. See the [migration table](docs/install.md#upgrading) for renamed skills and direct script paths.
+- Added an optional [Hermes Agent plugin](docs/install.md#hermes-agent) with access to the local runner, scripts and references. Thanks to DrGekoz for #40.
+
+### Framing and delivery
+
+- `render_batch --region` renders a detail at the intended pixel scale, reports the saved crop dimensions and restores the original render border.
+- `camera_frame` can fit a nested collection, measure evaluated mesh vertices and enforce a minimum fraction of the safe area across a shot.
+- `check_export` can check the world bounds center, count distinct materials assigned to faces and reject out-of-range or collapsed UVs on a single tile.
+- Wire reviews avoid spikes on acute triangles (#38 by dennev) and account for parent scale. Mesh checks reject mixed or excluded targets instead of reporting a partial success.
+
+### Comparisons
+
+- [Compare six tasks with Sonnet 5.5](https://el4cteo.github.io/blender-skills/comparison/) using image sliders, synchronized playback, full prompts and measurements from the saved scenes.
+- Added two editable [source scenes](examples/studio) for framing an animated product and optimizing a radio for export.
+
 ## [2.0.0] - 2026-12-12
 
 ### Agent workflows

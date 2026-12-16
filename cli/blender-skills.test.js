@@ -31,6 +31,27 @@ test("--skills installs only those, and uninstall removes them", () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("former skill names install once and removing an old copy preserves its replacement", (t) => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const args = ["--project", dir, "--agent", "claude", "--skills"];
+  const root = path.join(dir, ".claude", "skills");
+  const old = path.join(root, "blender-texturing");
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, "SKILL.md"), "custom content");
+  const result = run(...args, "blender-texturing,blender-pbr-materials,blender-interchange-qa,blender-time-of-day,blender-workflow-recipes");
+  assert.strictEqual(result.status, 0, result.stderr);
+  assert.match(result.stderr, /blender-texturing/);
+  assert.match(result.stdout, /installed 4 skills/);
+  assert.strictEqual(fs.readFileSync(path.join(old, "SKILL.md"), "utf8"), "custom content");
+  assert.strictEqual(run("uninstall", ...args, "blender-texturing").status, 0);
+  assert.ok(!fs.existsSync(old));
+  for (const [name, file] of [["pbr-materials", "decal"], ["pbr-materials", "smart_material"],
+    ["export-pipelines", "check_export"], ["weather-fx", "scene_mood"], ["core", "run_in_blender"]]) {
+    assert.ok(fs.existsSync(path.join(root, "blender-" + name, "scripts", file + ".py")));
+  }
+});
+
 test("a reinstall replaces a stale skill folder", () => {
   const dir = tmp();
   run("--project", dir, "--agent", "claude", "--skills", "blender-core");
@@ -101,5 +122,28 @@ test("--agent auto detects OpenCode and installs only the matching target", () =
   assert.ok(fs.existsSync(path.join(dir, ".opencode", "skills", "blender-core", "SKILL.md")));
   assert.ok(!fs.existsSync(path.join(dir, ".claude", "skills", "blender-core", "SKILL.md")));
   assert.ok(!fs.existsSync(path.join(dir, ".agents", "skills", "blender-core", "SKILL.md")));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("comma lists trim whitespace and repeated --skills accumulates", () => {
+  const dir = tmp();
+  const r = run("--project", dir, "--agent", "claude, agents", "--skills", "blender-core,", "--skills", " blender-asset-qa");
+  assert.strictEqual(r.status, 0, r.stderr);
+  for (const agent of [".claude", ".agents"]) {
+    assert.deepStrictEqual(fs.readdirSync(path.join(dir, agent, "skills")).sort(), ["blender-asset-qa", "blender-core"]);
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("project installs work with HOME unset", () => {
+  const dir = tmp();
+  const env = { ...process.env };
+  delete env.HOME;
+  const r = spawnSync(process.execPath, [BIN, "install", "--project", dir, "--agent", "claude", "--skills", "blender-core"], {
+    encoding: "utf8",
+    env,
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(dir, ".claude", "skills", "blender-core", "SKILL.md")));
   fs.rmSync(dir, { recursive: true, force: true });
 });
